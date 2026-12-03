@@ -127,3 +127,17 @@ a{color:var(--blue2)}
 .tpane ul{margin:4px 0 8px;padding-left:20px}
 .tpane .cur{font-size:11px;background:#e3e3fd;color:var(--blue);border-radius:8px;padding:1px 6px;margin-left:6px}
 .notes{white-space:pre-wrap;font-family:inherit;background:#f6f6f6;border-radius:6px;padding:8px}
+
+/* Identité de connexion (au-dessus de la réunion en cours) */
+.who{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:0 0 8px;border-radius:8px;background:#f0f0ff;font-size:13px}
+.who-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
+.who.out .who-dot{background:var(--warn)}
+.who-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.who.out .who-text{font-weight:400;color:var(--muted)}
+
+/* Fenêtre volante */
+main{position:relative}
+.mini-bar{display:none}
+body.mini #side, body.mini #bar, body.mini .hint, body.mini #nowBar{display:none!important}
+body.mini .mini-bar{display:flex;position:absolute;top:6px;right:6px;z-index:10;opacity:.25;transition:opacity .15s}
+body.mini .mini-bar:hover, body.mini:hover .mini-bar{opacity:1}

@@ -1,6 +1,12 @@
 // Visionterface — traductions FR / EN (UK)
 const I18N = {
   fr: {
+    miniTitle: 'Fenêtre volante (petite fenêtre toujours visible)', miniBack: '⤢ Agrandir',
+    sAutoMini: "Passer en fenêtre volante quand je change d'application pendant une réunion",
+    whoIn: (n) => `Connecté : ${n}`, whoOut: 'Non connecté à Visio', whoLogin: 'Se connecter',
+    sAutoJoin: "Entrer directement dans la réunion (passer l'écran d'accueil de Visio)",
+    ajTrying: 'Entrée dans la réunion…', ajDone: 'Vous êtes dans la réunion.',
+    ajFailed: "Entrée automatique impossible : cliquez « Rejoindre » dans la fenêtre Visio.",
     helpBtn: '? Aide', helpTab: 'Aide', logTab: 'Nouveautés', nextTab: 'Prochaine version', whatsNew: 'Nouveautés',
     updRestart: 'Mettre à jour et redémarrer', updDownload: 'Télécharger la mise à jour',
     updProgress: (p) => `Téléchargement de la mise à jour… ${p} %`, updApplying: 'Installation… Visionterface va redémarrer.',
@@ -16,9 +22,12 @@ const I18N = {
       <h4>Connexion</h4>
       <ul><li>La connexion ProConnect est conservée d'un lancement à l'autre (Réglages pour désactiver ou se déconnecter).</li>
       <li>Pastille en haut à droite : verte connecté, bleue en réunion, orange hors ligne (reconnexion automatique).</li></ul>
+      <h4>Fenêtre volante</h4>
+      <ul><li>Le bouton <b>⧉</b> réduit la réunion en petite fenêtre toujours visible, déplaçable et redimensionnable ; <b>⤢ Agrandir</b> la remet en grand.</li>
+      <li>Par défaut, la fenêtre volante s'active toute seule quand vous passez à une autre application pendant une réunion (Réglages pour désactiver).</li></ul>
       <h4>Mises à jour</h4>
       <ul><li>Visionterface vérifie chaque jour s'il existe une nouvelle version. Un bandeau propose alors <b>Mettre à jour et redémarrer</b> (Windows) ou <b>Télécharger</b> (Mac).</li>
-      <li><b>⟳ Versions</b> détaille les composants (Electron, Chromium, Node.js) et leur état.</li></ul>
+      <li><b>⟳ Versions</b> détaille les composants (Electron, Chromium, Node.js) et leur état. « Correctif à venir » : un correctif du moteur est sorti ; il sera intégré automatiquement dans la prochaine version de Visionterface (en général sous 24 h), rien à faire.</li></ul>
       <h4>Confidentialité</h4>
       <ul><li>Liens et réglages restent sur cet ordinateur. Seules les vérifications de version contactent GitHub et releases.electronjs.org.</li></ul>`,
     versionsBtn: '⟳ Versions', nowLabel: 'En réunion :', details: 'Détails',
@@ -28,7 +37,7 @@ const I18N = {
     vNote: 'Chromium, Node.js et V8 sont intégrés à Electron : ils se mettent à jour avec une nouvelle version de Visionterface.',
     vCheckNow: 'Vérifier maintenant', vDownload: 'Télécharger la nouvelle version', vChecking: 'Vérification…',
     vChecked: (d) => `Dernière vérification : ${d}`, vNever: 'Pas encore vérifié.',
-    sOk: 'À jour', sSupported: 'Maintenu', sMinor: 'Mise à jour conseillée', sObsolete: 'Obsolète', sUnknown: 'Inconnu (hors ligne ?)',
+    sOk: 'À jour', sSupported: 'Maintenu', sMinor: 'Correctif à venir', sObsolete: 'Obsolète', sUnknown: 'Inconnu (hors ligne ?)',
     sUpdate: 'Nouvelle version', sNoRepo: 'Dépôt non configuré', sInfo: '—', sBundled: 'Intégré (suit Electron)',
     updApp: (v) => `Nouvelle version de Visionterface disponible (${v}).`,
     updObsolete: 'Le moteur de Visionterface est obsolète (plus de correctifs de sécurité) : installez une version récente.',
@@ -72,6 +81,12 @@ const I18N = {
         <code>LICENSES.chromium.html</code> livré avec l'application). Illustration Kofikat : CC BY-NC 4.0 — 2026 Vaidis.</p>`
   },
   en: {
+    miniTitle: 'Floating window (small, always visible)', miniBack: '⤢ Expand',
+    sAutoMini: 'Switch to a floating window when I change application during a meeting',
+    whoIn: (n) => `Signed in: ${n}`, whoOut: 'Not signed in to Visio', whoLogin: 'Sign in',
+    sAutoJoin: "Enter the meeting directly (skip Visio's welcome screen)",
+    ajTrying: 'Entering the meeting…', ajDone: 'You are in the meeting.',
+    ajFailed: 'Automatic entry not possible: click “Join” in the Visio window.',
     helpBtn: '? Help', helpTab: 'Help', logTab: "What's new", nextTab: 'Next version', whatsNew: "What's new",
     updRestart: 'Update and restart', updDownload: 'Download the update',
     updProgress: (p) => `Downloading the update… ${p}%`, updApplying: 'Installing… Visionterface will restart.',
@@ -87,9 +102,12 @@ const I18N = {
       <h4>Sign-in</h4>
       <ul><li>Your ProConnect sign-in is kept between launches (Settings to turn off or sign out).</li>
       <li>Dot at the top right: green connected, blue in a meeting, orange offline (reconnects automatically).</li></ul>
+      <h4>Floating window</h4>
+      <ul><li>The <b>⧉</b> button shrinks the meeting into a small always-visible window you can move and resize; <b>⤢ Expand</b> restores it.</li>
+      <li>By default, the floating window turns on by itself when you switch to another application during a meeting (Settings to turn off).</li></ul>
       <h4>Updates</h4>
       <ul><li>Visionterface checks daily for a new version. A banner then offers <b>Update and restart</b> (Windows) or <b>Download</b> (Mac).</li>
-      <li><b>⟳ Versions</b> lists the components (Electron, Chromium, Node.js) and their status.</li></ul>
+      <li><b>⟳ Versions</b> lists the components (Electron, Chromium, Node.js) and their status. “Fix on its way”: an engine fix is out; it will be included automatically in the next Visionterface version (usually within 24 h), nothing to do.</li></ul>
       <h4>Privacy</h4>
       <ul><li>Links and settings stay on this computer. Only version checks contact GitHub and releases.electronjs.org.</li></ul>`,
     versionsBtn: '⟳ Versions', nowLabel: 'In meeting:', details: 'Details',
@@ -99,7 +117,7 @@ const I18N = {
     vNote: 'Chromium, Node.js and V8 are bundled with Electron: they are updated with a new Visionterface release.',
     vCheckNow: 'Check now', vDownload: 'Download the new version', vChecking: 'Checking…',
     vChecked: (d) => `Last checked: ${d}`, vNever: 'Not checked yet.',
-    sOk: 'Up to date', sSupported: 'Supported', sMinor: 'Update advised', sObsolete: 'Obsolete', sUnknown: 'Unknown (offline?)',
+    sOk: 'Up to date', sSupported: 'Supported', sMinor: 'Fix on its way', sObsolete: 'Obsolete', sUnknown: 'Unknown (offline?)',
     sUpdate: 'New version', sNoRepo: 'Repository not set', sInfo: '—', sBundled: 'Bundled (follows Electron)',
     updApp: (v) => `A new version of Visionterface is available (${v}).`,
     updObsolete: 'Visionterface\'s engine is obsolete (no more security fixes): please install a recent version.',

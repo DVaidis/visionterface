@@ -16,5 +16,7 @@ contextBridge.exposeInMainWorld('visio', {
   onVersions: (fn) => ipcRenderer.on('versions:result', (_e, r) => fn(r)),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   onUpdateProgress: (fn) => ipcRenderer.on('update:progress', (_e, p) => fn(p)),
-  getChangelog: () => ipcRenderer.invoke('changelog:get')
+  getChangelog: () => ipcRenderer.invoke('changelog:get'),
+  setMini: (on) => ipcRenderer.invoke('mini:set', on),
+  onMiniChanged: (fn) => ipcRenderer.on('mini:changed', (_e, on) => fn(on))
 });

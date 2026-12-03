@@ -12,6 +12,11 @@
   <aside id="side">
     <div class="brand">Vision<span>terface</span></div>
     <div class="tagline" data-i18n="tagline">Client autonome open source non officiel pour Visio</div>
+    <div id="who" class="who hidden">
+      <span id="whoDot" class="who-dot"></span>
+      <span id="whoText" class="who-text"></span>
+      <button id="whoLogin" class="small hidden" data-i18n="whoLogin">Se connecter</button>
+    </div>
     <div id="roomCard" class="room-card hidden">
       <div class="rc-label" id="rcLabel"></div>
       <div class="rc-name" id="rcName"></div>
@@ -45,8 +50,12 @@
       <button id="btnGo" class="primary" data-i18n="join">Rejoindre</button>
       <button id="btnSave" data-i18n="name" data-i18n-title="nameTitle" title="Enregistrer ce lien avec un nom">★ Nommer</button>
       <button id="btnPin" data-i18n-title="onTop" title="Toujours au premier plan">📌</button>
+      <button id="btnMini" data-i18n-title="miniTitle" title="Fenêtre volante">⧉</button>
       <span id="status" title="État"></span>
     </header>
+    <div id="miniBar" class="mini-bar">
+      <button id="miniBack" class="small primary" data-i18n="miniBack">⤢ Agrandir</button>
+    </div>
     <div id="nowBar" class="now hidden">
       <span class="now-dot"></span><span class="now-label" data-i18n="nowLabel">En réunion :</span>
       <span id="nowName" class="now-name"></span><span id="nowCode" class="now-code"></span>
@@ -58,6 +67,7 @@
       <button id="updShow" class="small" data-i18n="details">Détails</button>
       <button id="updNo" class="small" data-i18n="ignore">Ignorer</button>
     </div>
+    <div id="ajHint" class="hint hidden"><span id="ajText"></span></div>
     <div id="clipHint" class="hint hidden">
       <span data-i18n="clipDetected">Lien Visio détecté dans le presse-papiers :</span> <b id="clipUrl"></b>
       <button id="clipGo" class="primary small" data-i18n="join">Rejoindre</button>
@@ -97,6 +107,10 @@
       <span data-i18n="sKeep">Rester connecté entre deux lancements (conserve les cookies de session)</span></label>
     <label class="row"><input type="checkbox" id="sAuto">
       <span data-i18n="sAuto">Vérifier automatiquement les versions (au démarrage puis chaque jour)</span></label>
+    <label class="row"><input type="checkbox" id="sAutoMini">
+      <span data-i18n="sAutoMini">Passer en fenêtre volante quand je change d'application pendant une réunion</span></label>
+    <label class="row"><input type="checkbox" id="sAutoJoin">
+      <span data-i18n="sAutoJoin">Entrer directement dans la réunion (passer l'écran d'accueil de Visio)</span></label>
     <label class="row"><input type="checkbox" id="sClip">
       <span data-i18n="sClip">Détecter un lien Visio dans le presse-papiers</span></label>
     <p class="muted" data-i18n="localOnly">Les liens sont stockés localement sur ce PC, nulle part ailleurs.</p>

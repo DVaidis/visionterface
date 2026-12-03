@@ -26,5 +26,5 @@ echo  OK: "Visionterface" shortcut on the Desktop and in the Start menu.
 echo  OK : raccourci "Visionterface" sur le Bureau et dans le menu Demarrer.
 echo  Tip / Astuce: right-click the shortcut ^> Pin to taskbar / Epingler a la barre des taches.
 echo.
-start "" "%DEST%\Visionterface.exe"
+explorer.exe "%DEST%\Visionterface.exe"
 pause

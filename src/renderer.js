@@ -105,7 +105,7 @@ function go(input) {
   const url = normalize(input);
   if (!url) { flash(t('badLink')); return; }
   if (!isVisio(url) && !confirm(t('notVisio', url))) return;
-  view.loadURL(url);
+  if (isRoom(url)) joinRoom(url); else view.loadURL(url);
 }
 $('btnGo').onclick = () => go($('url').value);
 $('url').addEventListener('keydown', (e) => { if (e.key === 'Enter') go($('url').value); });
@@ -143,7 +143,7 @@ function updateRoomUI() {
   $('roomCard').classList.toggle('idle', !active);
   $('roomCard').classList.remove('hidden');
 }
-$('rcJoin').onclick = () => { const u = $('rcJoin').dataset.url; if (u) view.loadURL(u); };
+$('rcJoin').onclick = () => { const u = $('rcJoin').dataset.url; if (u) joinRoom(u); };
 $('rcClear').onclick = async () => {
   data.settings = await window.visio.setSettings({ lastRoom: '' });
   updateRoomUI();
@@ -164,6 +164,83 @@ function onNav(url) {
 view.addEventListener('did-navigate', (e) => onNav(e.url));
 view.addEventListener('did-navigate-in-page', (e) => { if (e.isMainFrame) onNav(e.url); });
 
+// ---------- Entrée directe dans la réunion ----------
+// Visio affiche d'abord un écran d'accueil (aperçu caméra/micro + bouton « Rejoindre »).
+// Quand la réunion est ouverte depuis Visionterface, on clique ce bouton à la place de l'utilisateur.
+let pendingJoin = null, ajTimer = null;
+function joinRoom(url) {
+  pendingJoin = data.settings.autoJoin !== false ? url : null;
+  view.loadURL(url);
+}
+function ajShow(msg, ms) {
+  $('ajText').textContent = msg; $('ajHint').classList.remove('hidden');
+  clearTimeout(ajTimer);
+  if (ms) ajTimer = setTimeout(() => $('ajHint').classList.add('hidden'), ms);
+}
+const AUTO_JOIN_JS = `(async () => {
+  const re = /^\\s*(demander\\s+à\\s+)?(rejoindre|join|ask\\s+to\\s+join)(\\s+(la\\s+)?(réunion|reunion|meeting|now|maintenant))?\\s*$/i;
+  for (let i = 0; i < 50; i++) {
+    const cand = [...document.querySelectorAll('button, [role="button"], input[type="submit"]')]
+      .filter(b => !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.offsetParent !== null)
+      .find(b => [b.innerText, b.value, b.getAttribute('aria-label'), b.title].some(s => s && re.test(String(s).trim())));
+    if (cand) { cand.click(); return 'clicked'; }
+    await new Promise(r => setTimeout(r, 500));
+  }
+  return 'notfound';
+})()`;
+async function autoJoin() {
+  ajShow(t('ajTrying'));
+  let res = 'error';
+  try { res = await view.executeJavaScript(AUTO_JOIN_JS, true); } catch {}
+  if (res === 'clicked') ajShow(t('ajDone'), 4000);
+  else ajShow(t('ajFailed'), 12000);
+}
+
+// ---------- Identité de connexion Visio ----------
+const WHO_JS = `fetch('/api/v1.0/users/me/', { credentials: 'include', headers: { Accept: 'application/json' } })
+  .then(r => r.ok ? r.json().then(j => ({ ok: true, user: j })) : { ok: false, status: r.status })
+  .catch(e => ({ ok: false, error: String(e) }))`;
+let whoAt = 0;
+async function refreshWho(force) {
+  let cur = ''; try { cur = view.getURL(); } catch {}
+  if (!isVisio(cur)) return;
+  if (!force && Date.now() - whoAt < 60000) return;
+  whoAt = Date.now();
+  let res = null;
+  try { res = await view.executeJavaScript(WHO_JS); } catch {}
+  const box = $('who');
+  if (res && res.ok && res.user) {
+    const u = res.user;
+    const name = u.full_name || u.name || [u.first_name, u.last_name].filter(Boolean).join(' ') || u.short_name || u.email || '';
+    if (name) {
+      $('whoText').textContent = t('whoIn', name);
+      $('whoText').title = u.email || name;
+      box.classList.remove('out', 'hidden'); $('whoLogin').classList.add('hidden');
+      return;
+    }
+  }
+  if (res && !res.ok && (res.status === 401 || res.status === 403)) {
+    $('whoText').textContent = t('whoOut'); $('whoText').title = '';
+    box.classList.add('out'); box.classList.remove('hidden'); $('whoLogin').classList.remove('hidden');
+    return;
+  }
+  box.classList.add('hidden');   // information indisponible : on n'affiche rien plutôt qu'une erreur
+}
+$('whoLogin').onclick = () => { pendingJoin = null; view.loadURL(HOME); };
+setInterval(() => refreshWho(true), 10 * 60 * 1000);
+
+function afterLoad() {
+  let cur = ''; try { cur = view.getURL(); } catch {}
+  if (pendingJoin && sameRoom(cur, pendingJoin)) { pendingJoin = null; autoJoin(); }
+  refreshWho(true);
+}
+
+// ---------- Fenêtre volante ----------
+$('btnMini').onclick = () => window.visio.setMini(true);
+$('miniBack').onclick = () => window.visio.setMini(false);
+window.visio.onMiniChanged((on) => document.body.classList.toggle('mini', !!on));
+$('sAutoMini').onchange = async () => { data.settings = await window.visio.setSettings({ autoMini: $('sAutoMini').checked }); };
+
 // ---------- Maintien de la connexion ----------
 let retry = 0;
 view.addEventListener('did-fail-load', (e) => {
@@ -172,7 +249,7 @@ view.addEventListener('did-fail-load', (e) => {
   const delay = Math.min(30000, 2000 * 2 ** retry++);
   setTimeout(() => { if (navigator.onLine) view.reload(); }, delay);
 });
-view.addEventListener('did-finish-load', () => { retry = 0; });
+view.addEventListener('did-finish-load', () => { retry = 0; afterLoad(); });
 view.addEventListener('crashed', () => setTimeout(() => view.reload(), 1500));
 window.addEventListener('offline', () => setStatus('off'));
 window.addEventListener('online', () => {
@@ -239,10 +316,13 @@ $('btnPin').onclick = async () => {
 $('btnSettings').onclick = () => {
   $('sKeep').checked = data.settings.keepSessionCookies !== false;
   $('sClip').checked = data.settings.clipboardHint !== false;
+  $('sAutoJoin').checked = data.settings.autoJoin !== false;
+  $('sAutoMini').checked = data.settings.autoMini !== false;
   $('sAuto').checked = data.settings.autoCheck !== false;
   $('dlgSettings').showModal();
 };
 $('sKeep').onchange = async () => { data.settings = await window.visio.setSettings({ keepSessionCookies: $('sKeep').checked }); };
+$('sAutoJoin').onchange = async () => { data.settings = await window.visio.setSettings({ autoJoin: $('sAutoJoin').checked }); };
 $('sClip').onchange = async () => { data.settings = await window.visio.setSettings({ clipboardHint: $('sClip').checked }); };
 $('sLogout').onclick = async () => {
   if (!confirm(t('logoutConfirm'))) return;
@@ -289,12 +369,11 @@ function renderVersions() {
   $('vDownload').classList.toggle('hidden', !(a.status === 'update' && a.url));
   $('vDownload').dataset.url = a.url || '';
   // Alerte : pastille + bandeau
-  const problem = a.status === 'update' || e.status === 'obsolete' || e.status === 'minor';
+  const problem = a.status === 'update' || e.status === 'obsolete';
   $('verDot').classList.toggle('hidden', !problem);
   let msg = '';
   if (a.status === 'update') msg = t('updApp', a.latest);
   else if (e.status === 'obsolete') msg = t('updObsolete');
-  else if (e.status === 'minor') msg = t('updMinor');
   const dismissedKey = msg + '|' + (a.latest || '') + '|' + (e.latest || '');
   const appUpd = a.status === 'update';
   $('updGo').classList.toggle('hidden', !appUpd);

@@ -11,16 +11,16 @@ const os = require('os');
 const pkg = require('../package.json');
 // Dépôt GitHub pour la détection des nouvelles versions ("utilisateur/depot"), défini dans package.json
 const UPDATE_REPO = ((pkg.visionterface && pkg.visionterface.githubRepo) || '').trim();
- 
+
 const HOME = 'https://visio.numerique.gouv.fr/';
 const PARTITION = 'persist:visio';
 // Domaines autorisés dans la fenêtre (Visio + authentification ProConnect / fournisseurs d'identité gouv.)
 const ALLOWED_HOST = /(^|\.)((numerique\.)?gouv\.fr|proconnect\.gouv\.fr|agentconnect\.gouv\.fr)$/i;
- 
+
 let win = null;
 let psbId = null;          // blocage de la mise en veille pendant une réunion
 let quitting = false;
- 
+
 // ---------- Stockage local (liens nommés + réglages) ----------
 const dataFile = () => path.join(app.getPath('userData'), 'visio-data.json');
 function loadData() {
@@ -48,9 +48,12 @@ function saveData(d) {
   } catch (e) { console.error('migration', e); }
 })();
 let data = loadData();
-data.settings = Object.assign({ keepSessionCookies: true, alwaysOnTop: false }, data.settings || {});
- 
+data.settings = Object.assign({ keepSessionCookies: true, alwaysOnTop: false, autoMini: true }, data.settings || {});
+
 // ---------- Une seule instance ----------
+// Journal technique de Chromium limité aux erreurs fatales (évite les messages dans la console)
+app.commandLine.appendSwitch('log-level', '3');
+
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.on('second-instance', (_e, argv) => {
   if (!win) return;
@@ -59,14 +62,14 @@ app.on('second-instance', (_e, argv) => {
   const url = argv.find(a => /^https?:\/\//i.test(a));
   if (url) win.webContents.send('open-url', url);
 });
- 
+
 // ---------- Session persistante ----------
 function setupSession() {
   const ses = session.fromPartition(PARTITION);
- 
+
   // User-Agent sans le marqueur "Electron" (certains sites le refusent)
   ses.setUserAgent(ses.getUserAgent().replace(/\s?Electron\/\S+/, '').replace(/\s?visio-desktop\/\S+/i, ''));
- 
+
   // Caméra, micro, notifications, plein écran : accordés pour les domaines autorisés
   const okPerms = new Set(['media', 'display-capture', 'notifications', 'fullscreen',
     'clipboard-sanitized-write', 'clipboard-read', 'speaker-selection', 'idle-detection']);
@@ -89,13 +92,13 @@ function setupSession() {
     try { host = new URL(origin).hostname; } catch {}
     return okPerms.has(perm) && ALLOWED_HOST.test(host);
   });
- 
+
   // Partage d'écran : sélecteur maison (écrans + fenêtres), son système sous Windows
   ses.setDisplayMediaRequestHandler(async (_req, callback) => {
     // macOS : le partage d'écran exige l'autorisation « Enregistrement de l'écran »
     if (IS_MAC && systemPreferences.getMediaAccessStatus('screen') === 'denied') {
       const en = data.settings.lang === 'en';
-      const r = await dialog.showMessageBox(win, {
+      const r = await guardedDialog({
         type: 'info',
         buttons: en ? ['Open settings', 'Cancel'] : ['Ouvrir les réglages', 'Annuler'], defaultId: 0, cancelId: 1,
         message: en ? 'Screen sharing is blocked by macOS.' : 'Le partage d\'écran est bloqué par macOS.',
@@ -110,6 +113,7 @@ function setupSession() {
         types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 }
       });
       const list = sources.map(s => ({ id: s.id, name: s.name, thumb: s.thumbnail.toDataURL() }));
+      if (mini) setMini(false);
       win.webContents.send('pick-source', list);
       ipcMain.once('source-picked', (_e, id, withAudio) => {
         const src = sources.find(s => s.id === id);
@@ -122,7 +126,7 @@ function setupSession() {
   });
   return ses;
 }
- 
+
 // Les cookies « de session » (sans date d'expiration) sont effacés à la fermeture.
 // Option : on les transforme en cookies persistants (30 j) pour rester connecté.
 async function persistSessionCookies() {
@@ -145,7 +149,7 @@ async function persistSessionCookies() {
   }
   try { await ses.cookies.flushStore(); } catch {}
 }
- 
+
 // ---------- Versions et vérification automatique ----------
 function cmpVer(a, b) {
   const pa = String(a).split('.').map(n => parseInt(n, 10) || 0);
@@ -215,7 +219,7 @@ function scheduleChecks() {
   setTimeout(run, 8000);                       // peu après le démarrage
   setInterval(run, 24 * 3600 * 1000);          // puis une fois par jour
 }
- 
+
 // ---------- Mise à jour de Visionterface ----------
 // Windows (version installée par Install.bat) : téléchargement du zip de la Release, puis un petit
 // script PowerShell attend la fermeture de l'application, remplace ses fichiers et la relance.
@@ -301,7 +305,51 @@ function readChangelog() {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'changelog.json'), 'utf8')); }
   catch { return []; }
 }
- 
+
+// ---------- Fenêtre volante (mini-fenêtre toujours au premier plan) ----------
+let mini = false, normalBounds = null, wasMaximized = false, dialogOpen = false, miniSaveTimer = null;
+async function guardedDialog(opts) {
+  dialogOpen = true;
+  try { return await dialog.showMessageBox(win, opts); }
+  finally { setTimeout(() => { dialogOpen = false; }, 800); }
+}
+function setMini(on) {
+  if (!win || win.isDestroyed() || on === mini) return mini;
+  const { screen } = require('electron');
+  if (on) {
+    wasMaximized = win.isMaximized();
+    if (wasMaximized) win.unmaximize();
+    normalBounds = win.getBounds();
+    const wa = screen.getDisplayMatching(normalBounds).workArea;
+    const saved = data.settings.miniBounds;
+    const w = (saved && saved.width) || 420, h = (saved && saved.height) || 280;
+    let b = { width: w, height: h, x: wa.x + wa.width - w - 16, y: wa.y + wa.height - h - 16 };
+    if (saved && screen.getDisplayMatching(saved).workArea) {
+      const sa = screen.getDisplayMatching(saved).workArea;
+      if (saved.x >= sa.x && saved.y >= sa.y) b = saved;
+    }
+    win.setMinimumSize(240, 160);
+    win.setBounds(b);
+    win.setAlwaysOnTop(true, 'floating');
+    win.setVisibleOnAllWorkspaces && win.setVisibleOnAllWorkspaces(true);
+  } else {
+    win.setVisibleOnAllWorkspaces && win.setVisibleOnAllWorkspaces(false);
+    win.setAlwaysOnTop(!!data.settings.alwaysOnTop);
+    if (normalBounds) win.setBounds(normalBounds);
+    win.setMinimumSize(720, 480);
+    if (wasMaximized) win.maximize();
+    win.focus();
+  }
+  mini = on;
+  win.webContents.send('mini:changed', on);
+  return mini;
+}
+function rememberMiniBounds() {
+  if (!mini || !win) return;
+  clearTimeout(miniSaveTimer);
+  miniSaveTimer = setTimeout(() => { data.settings.miniBounds = win.getBounds(); saveData(data); }, 600);
+}
+
 // ---------- Fenêtre ----------
 function createWindow() {
   win = new BrowserWindow({
@@ -331,12 +379,24 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('file:')) { e.preventDefault(); if (/^https:\/\//i.test(url)) shell.openExternal(url); }
   });
- 
+
+  win.on('moved', rememberMiniBounds);
+  win.on('resized', rememberMiniBounds);
+  // Passage automatique en fenêtre volante quand on change d'application pendant une réunion
+  win.on('blur', () => {
+    if (mini || quitting || dialogOpen || psbId === null || data.settings.autoMini === false) return;
+    setTimeout(() => {
+      if (!win || win.isDestroyed() || mini || quitting || dialogOpen) return;
+      if (win.isFocused() || win.isMinimized() || !win.isVisible()) return;
+      setMini(true);
+    }, 400);
+  });
+
   win.on('close', async (e) => {
     if (quitting) return;
     e.preventDefault();
     if (psbId !== null) {
-      const r = await dialog.showMessageBox(win, {
+      const r = await guardedDialog({
         type: 'question', defaultId: 1, cancelId: 1,
         ...(data.settings.lang === 'en'
           ? { buttons: ['Quit', 'Cancel'], title: 'Meeting in progress', message: 'A meeting seems to be in progress. Quit anyway?' }
@@ -349,7 +409,7 @@ function createWindow() {
     app.quit();
   });
 }
- 
+
 // Sécurise la <webview> : pas de Node, pas de preload étranger
 app.on('web-contents-created', (_e, contents) => {
   contents.on('will-attach-webview', (_ev, webPreferences, params) => {
@@ -373,7 +433,7 @@ app.on('web-contents-created', (_e, contents) => {
     });
   }
 });
- 
+
 // ---------- IPC ----------
 ipcMain.handle('data:get', () => data);
 ipcMain.handle('versions:local', () => localVersions());
@@ -389,8 +449,10 @@ ipcMain.handle('settings:set', (_e, s) => {
 ipcMain.handle('meeting:active', (_e, active) => {
   if (active && psbId === null) psbId = powerSaveBlocker.start('prevent-display-sleep');
   if (!active && psbId !== null) { powerSaveBlocker.stop(psbId); psbId = null; }
+  if (!active && mini) setMini(false);
   return active;
 });
+ipcMain.handle('mini:set', (_e, on) => setMini(!!on));
 ipcMain.handle('session:logout', async () => {
   const ses = session.fromPartition(PARTITION);
   await ses.clearStorageData();
@@ -400,7 +462,7 @@ ipcMain.handle('clipboard:read', () => clipboard.readText());
 ipcMain.handle('open-external', (_e, url) => {
   if (/^https:\/\//i.test(url)) shell.openExternal(url);
 });
- 
+
 // Test de démarrage automatique (GitHub Actions) : l'interface doit se charger, puis on quitte.
 const SMOKE = process.argv.includes('--smoke-test');
 if (SMOKE) {
@@ -413,7 +475,7 @@ if (SMOKE) {
     });
   });
 }
- 
+
 app.whenReady().then(() => {
   setupSession();
   createWindow();
@@ -423,4 +485,3 @@ app.whenReady().then(() => {
   if (url) win.webContents.once('did-finish-load', () => win.webContents.send('open-url', url));
 });
 app.on('window-all-closed', () => app.quit());
- 
