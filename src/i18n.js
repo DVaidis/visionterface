@@ -2,7 +2,9 @@
 const I18N = {
   fr: {
     miniTitle: 'Fenêtre volante (petite fenêtre toujours visible)', miniBack: '⤢ Agrandir',
-    sAutoMini: "Passer en fenêtre volante quand je change d'application pendant une réunion",
+    sBeta: 'Recevoir les versions bêta (versions de test, pour les testeurs)', betaTag: '(bêta)',
+    sGpu: "Désactiver l'accélération graphique (secours si la fenêtre reste blanche, noire ou invisible ; au prochain démarrage)",
+    vLog: 'Ouvrir le journal', vReleases: 'Toutes les versions (GitHub)', updRel: 'Page des versions',
     whoIn: (n) => `Connecté : ${n}`, whoOut: 'Non connecté à Visio', whoLogin: 'Se connecter',
     sAutoJoin: "Entrer directement dans la réunion (passer l'écran d'accueil de Visio)",
     ajTrying: 'Entrée dans la réunion…', ajDone: 'Vous êtes dans la réunion.',
@@ -10,7 +12,7 @@ const I18N = {
     helpBtn: '? Aide', helpTab: 'Aide', logTab: 'Nouveautés', nextTab: 'Prochaine version', whatsNew: 'Nouveautés',
     updRestart: 'Mettre à jour et redémarrer', updDownload: 'Télécharger la mise à jour',
     updProgress: (p) => `Téléchargement de la mise à jour… ${p} %`, updApplying: 'Installation… Visionterface va redémarrer.',
-    updFailed: (e) => `Échec de la mise à jour : ${e}`, updMacHint: 'Ouvrez le .dmg téléchargé et glissez Visionterface dans Applications (remplacer).',
+    updFailed: (e) => `Échec de la mise à jour : ${e}. Vous pouvez télécharger la nouvelle version sur la page des versions.`, updMacHint: 'Ouvrez le .dmg téléchargé et glissez Visionterface dans Applications (remplacer).',
     curVersion: 'version installée', noNotes: 'Pas de notes pour cette version.',
     helpBody: `
       <h4>Rejoindre une réunion</h4>
@@ -24,10 +26,18 @@ const I18N = {
       <li>Pastille en haut à droite : verte connecté, bleue en réunion, orange hors ligne (reconnexion automatique).</li></ul>
       <h4>Fenêtre volante</h4>
       <ul><li>Le bouton <b>⧉</b> réduit la réunion en petite fenêtre toujours visible, déplaçable et redimensionnable ; <b>⤢ Agrandir</b> la remet en grand.</li>
-      <li>Par défaut, la fenêtre volante s'active toute seule quand vous passez à une autre application pendant une réunion (Réglages pour désactiver).</li></ul>
+      <li>Autres moyens de revenir en grand : double-cliquer la barre de titre, ou relancer Visionterface depuis son raccourci.</li></ul>
       <h4>Mises à jour</h4>
       <ul><li>Visionterface vérifie chaque jour s'il existe une nouvelle version. Un bandeau propose alors <b>Mettre à jour et redémarrer</b> (Windows) ou <b>Télécharger</b> (Mac).</li>
-      <li><b>⟳ Versions</b> détaille les composants (Electron, Chromium, Node.js) et leur état. « Correctif à venir » : un correctif du moteur est sorti ; il sera intégré automatiquement dans la prochaine version de Visionterface (en général sous 24 h), rien à faire.</li></ul>
+      <li><b>⟳ Versions</b> détaille les composants (Electron, Chromium, Node.js) et leur état. « Correctif à venir » : un correctif du moteur est sorti ; il sera intégré automatiquement dans la prochaine version de Visionterface (en général sous 24 h), rien à faire.</li>
+      <li>Si la mise à jour automatique ne fonctionne pas ou n'est pas proposée : toutes les versions sont sur la <a href="#" data-ext="https://github.com/DVaidis/visionterface/releases">page des versions (GitHub)</a>, aussi accessible par <b>⟳ Versions</b> › <b>Toutes les versions</b>. Télécharger le fichier <code>…-Windows.zip</code> de la dernière version, l'extraire, lancer <code>Install.bat</code> : liens et connexion sont conservés.</li></ul>
+      <h4>En cas de problème</h4>
+      <ul><li>Si Visionterface ou la page Visio se fige plus de 10 secondes, une fenêtre propose <b>Recharger</b>.</li>
+      <li><b>⟳ Versions</b> › <b>Ouvrir le journal</b> : ce fichier note les incidents (blocages, plantages, coupures réseau). Il ne contient ni vos liens ni le contenu des réunions ; vous pouvez le joindre à un signalement.</li>
+      <li>Fenêtre introuvable : relancez Visionterface depuis son raccourci ; elle revient au premier plan, sur l'écran principal si besoin.</li>
+      <li>Fenêtre qui reste blanche, noire ou invisible : Réglages › <b>Désactiver l'accélération graphique</b>, puis relancez Visionterface.</li></ul>
+      <h4>Versions bêta</h4>
+      <ul><li>Les versions bêta servent à tester une nouveauté avant de la diffuser. Elles ne sont proposées qu'aux testeurs (Réglages › Recevoir les versions bêta).</li></ul>
       <h4>Confidentialité</h4>
       <ul><li>Liens et réglages restent sur cet ordinateur. Seules les vérifications de version contactent GitHub et releases.electronjs.org.</li></ul>`,
     versionsBtn: '⟳ Versions', nowLabel: 'En réunion :', details: 'Détails',
@@ -74,6 +84,7 @@ const I18N = {
         <a href="#" data-ext="https://visio.numerique.gouv.fr/">visio.numerique.gouv.fr</a>.</p>
       <p>Conception et développement : <b>D. C. Vaidis</b>. Logiciel libre sous licence MIT.</p>
       <p>Codé avec Claude (Anthropic, Opus 5.5).</p>
+      <p>Code source et toutes les versions : <a href="#" data-ext="https://github.com/DVaidis/visionterface/releases">github.com/DVaidis/visionterface</a>.</p>
       <p>Visio est un service de la DINUM (La Suite numérique). Cette application se contente d'afficher
         le site officiel dans une fenêtre dédiée ; elle n'en reprend pas le code et n'est ni affiliée
         ni approuvée par la DINUM. « Visio » est aussi une marque de Microsoft Corporation, sans lien avec ce logiciel.</p>
@@ -82,7 +93,9 @@ const I18N = {
   },
   en: {
     miniTitle: 'Floating window (small, always visible)', miniBack: '⤢ Expand',
-    sAutoMini: 'Switch to a floating window when I change application during a meeting',
+    sBeta: 'Receive beta versions (test versions, for testers)', betaTag: '(beta)',
+    sGpu: 'Turn off graphics acceleration (fallback if the window stays white, black or invisible; at next start)',
+    vLog: 'Open log', vReleases: 'All versions (GitHub)', updRel: 'Versions page',
     whoIn: (n) => `Signed in: ${n}`, whoOut: 'Not signed in to Visio', whoLogin: 'Sign in',
     sAutoJoin: "Enter the meeting directly (skip Visio's welcome screen)",
     ajTrying: 'Entering the meeting…', ajDone: 'You are in the meeting.',
@@ -90,7 +103,7 @@ const I18N = {
     helpBtn: '? Help', helpTab: 'Help', logTab: "What's new", nextTab: 'Next version', whatsNew: "What's new",
     updRestart: 'Update and restart', updDownload: 'Download the update',
     updProgress: (p) => `Downloading the update… ${p}%`, updApplying: 'Installing… Visionterface will restart.',
-    updFailed: (e) => `Update failed: ${e}`, updMacHint: 'Open the downloaded .dmg and drag Visionterface into Applications (replace).',
+    updFailed: (e) => `Update failed: ${e}. You can download the new version from the versions page.`, updMacHint: 'Open the downloaded .dmg and drag Visionterface into Applications (replace).',
     curVersion: 'installed version', noNotes: 'No notes for this version.',
     helpBody: `
       <h4>Join a meeting</h4>
@@ -104,10 +117,18 @@ const I18N = {
       <li>Dot at the top right: green connected, blue in a meeting, orange offline (reconnects automatically).</li></ul>
       <h4>Floating window</h4>
       <ul><li>The <b>⧉</b> button shrinks the meeting into a small always-visible window you can move and resize; <b>⤢ Expand</b> restores it.</li>
-      <li>By default, the floating window turns on by itself when you switch to another application during a meeting (Settings to turn off).</li></ul>
+      <li>Other ways back to full size: double-click the title bar, or launch Visionterface again from its shortcut.</li></ul>
       <h4>Updates</h4>
       <ul><li>Visionterface checks daily for a new version. A banner then offers <b>Update and restart</b> (Windows) or <b>Download</b> (Mac).</li>
-      <li><b>⟳ Versions</b> lists the components (Electron, Chromium, Node.js) and their status. “Fix on its way”: an engine fix is out; it will be included automatically in the next Visionterface version (usually within 24 h), nothing to do.</li></ul>
+      <li><b>⟳ Versions</b> lists the components (Electron, Chromium, Node.js) and their status. “Fix on its way”: an engine fix is out; it will be included automatically in the next Visionterface version (usually within 24 h), nothing to do.</li>
+      <li>If the automatic update does not work or is not offered: every version is on the <a href="#" data-ext="https://github.com/DVaidis/visionterface/releases">versions page (GitHub)</a>, also reachable via <b>⟳ Versions</b> › <b>All versions</b>. Download the latest <code>…-Windows.zip</code>, extract it, run <code>Install.bat</code>: links and sign-in are kept.</li></ul>
+      <h4>If something goes wrong</h4>
+      <ul><li>If Visionterface or the Visio page freezes for more than 10 seconds, a window offers <b>Reload</b>.</li>
+      <li><b>⟳ Versions</b> › <b>Open log</b>: this file records incidents (freezes, crashes, network drops). It contains neither your links nor meeting content; you can attach it to a report.</li>
+      <li>Window nowhere to be seen: launch Visionterface again from its shortcut; it comes back to the front, on the main screen if needed.</li>
+      <li>Window stays white, black or invisible: Settings › <b>Turn off graphics acceleration</b>, then restart Visionterface.</li></ul>
+      <h4>Beta versions</h4>
+      <ul><li>Beta versions are for testing new features before release. They are only offered to testers (Settings › Receive beta versions).</li></ul>
       <h4>Privacy</h4>
       <ul><li>Links and settings stay on this computer. Only version checks contact GitHub and releases.electronjs.org.</li></ul>`,
     versionsBtn: '⟳ Versions', nowLabel: 'In meeting:', details: 'Details',
@@ -154,6 +175,7 @@ const I18N = {
         <a href="#" data-ext="https://visio.numerique.gouv.fr/">visio.numerique.gouv.fr</a>.</p>
       <p>Design and development: <b>D. C. Vaidis</b>. Free software under the MIT Licence.</p>
       <p>Coded with Claude (Anthropic, Opus 5.5).</p>
+      <p>Source code and all versions: <a href="#" data-ext="https://github.com/DVaidis/visionterface/releases">github.com/DVaidis/visionterface</a>.</p>
       <p>Visio is a service of DINUM (La Suite numérique, French government). This application only
         displays the official website in a dedicated window; it reuses none of its code and is neither
         affiliated with nor endorsed by DINUM. “Visio” is also a trademark of Microsoft Corporation, unrelated to this software.</p>

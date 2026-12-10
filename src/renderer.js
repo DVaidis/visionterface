@@ -192,6 +192,7 @@ async function autoJoin() {
   ajShow(t('ajTrying'));
   let res = 'error';
   try { res = await view.executeJavaScript(AUTO_JOIN_JS, true); } catch {}
+  window.visio.log('Entrée automatique : ' + res);
   if (res === 'clicked') ajShow(t('ajDone'), 4000);
   else ajShow(t('ajFailed'), 12000);
 }
@@ -235,11 +236,20 @@ function afterLoad() {
   refreshWho(true);
 }
 
-// ---------- Fenêtre volante ----------
+// ---------- Retour sur la fenêtre : la réunion récupère le clavier ----------
+// Si la page Visio avait le clavier avant de changer d'application, elle le retrouve au retour
+// (sinon les raccourcis de Visio, ex. couper le micro, ne répondent plus).
+let viewHadFocus = false;
+window.addEventListener('blur', () => { viewHadFocus = document.activeElement === view; });
+window.addEventListener('focus', () => {
+  if (viewHadFocus && !document.querySelector('dialog[open]')) setTimeout(() => view.focus(), 0);
+});
+
+// ---------- Fenêtre volante (uniquement à la demande, bouton ⧉) ----------
 $('btnMini').onclick = () => window.visio.setMini(true);
 $('miniBack').onclick = () => window.visio.setMini(false);
+$('miniBar').ondblclick = () => window.visio.setMini(false);
 window.visio.onMiniChanged((on) => document.body.classList.toggle('mini', !!on));
-$('sAutoMini').onchange = async () => { data.settings = await window.visio.setSettings({ autoMini: $('sAutoMini').checked }); };
 
 // ---------- Maintien de la connexion ----------
 let retry = 0;
@@ -250,9 +260,9 @@ view.addEventListener('did-fail-load', (e) => {
   setTimeout(() => { if (navigator.onLine) view.reload(); }, delay);
 });
 view.addEventListener('did-finish-load', () => { retry = 0; afterLoad(); });
-view.addEventListener('crashed', () => setTimeout(() => view.reload(), 1500));
-window.addEventListener('offline', () => setStatus('off'));
+window.addEventListener('offline', () => { setStatus('off'); window.visio.log('Réseau : hors ligne'); });
 window.addEventListener('online', () => {
+  window.visio.log('Réseau : en ligne');
   setStatus(isRoom(view.getURL()) ? 'room' : 'ok');
   // Si la page avait échoué pendant la coupure, on la recharge
   view.executeJavaScript('document.body ? document.body.innerText.length : 0')
@@ -317,12 +327,21 @@ $('btnSettings').onclick = () => {
   $('sKeep').checked = data.settings.keepSessionCookies !== false;
   $('sClip').checked = data.settings.clipboardHint !== false;
   $('sAutoJoin').checked = data.settings.autoJoin !== false;
-  $('sAutoMini').checked = data.settings.autoMini !== false;
+  $('sBeta').checked = data.settings.betaChannel === true;
+  $('sGpu').checked = data.settings.disableGpu === true;
   $('sAuto').checked = data.settings.autoCheck !== false;
   $('dlgSettings').showModal();
 };
 $('sKeep').onchange = async () => { data.settings = await window.visio.setSettings({ keepSessionCookies: $('sKeep').checked }); };
 $('sAutoJoin').onchange = async () => { data.settings = await window.visio.setSettings({ autoJoin: $('sAutoJoin').checked }); };
+$('sBeta').onchange = async () => {
+  data.settings = await window.visio.setSettings({ betaChannel: $('sBeta').checked });
+  try { lastCheck = await window.visio.checkVersions(); renderVersions(); } catch {}
+};
+$('sGpu').onchange = async () => {
+  data.settings = await window.visio.setSettings({ disableGpu: $('sGpu').checked });
+  window.visio.log('Réglage accélération graphique : ' + ($('sGpu').checked ? 'désactivée' : 'activée') + ' (au prochain démarrage)');
+};
 $('sClip').onchange = async () => { data.settings = await window.visio.setSettings({ clipboardHint: $('sClip').checked }); };
 $('sLogout').onclick = async () => {
   if (!confirm(t('logoutConfirm'))) return;
@@ -355,8 +374,9 @@ function renderVersions() {
   const e = (lastCheck && lastCheck.electron) || { status: 'unknown' };
   const a = (lastCheck && lastCheck.app) || { status: local.repo ? 'unknown' : 'norepo' };
   const bundled = e.status === 'unknown' ? 'unknown' : (e.status === 'ok' || e.status === 'supported' ? 'bundled' : e.status);
+  const beta = (v) => /-/.test(String(v || '')) ? ' ' + t('betaTag') : '';
   const rows = [
-    ['Visionterface', local.app, a.latest || '', a.status],
+    ['Visionterface', local.app + beta(local.app), (a.latest || '') + (a.latest ? beta(a.latest) : ''), a.status],
     ['Electron', local.electron, e.latest || '', e.status],
     ['Chromium', local.chrome, e.latestChrome || '', bundled],
     ['Node.js', local.node, e.latestNode || '', bundled],
@@ -387,6 +407,12 @@ function renderVersions() {
 }
 $('btnVersions').onclick = () => { renderVersions(); $('dlgVersions').showModal(); };
 
+// ---------- Page des versions (GitHub) : secours si la mise à jour automatique ne passe pas ----------
+const RELEASES_URL = () => `https://github.com/${(local && local.repo) || 'DVaidis/visionterface'}/releases`;
+const openReleases = () => window.visio.openExternal(RELEASES_URL());
+$('vReleases').onclick = openReleases;
+$('updRel').onclick = openReleases;
+
 // ---------- Mise à jour du logiciel ----------
 let updBusy = false;
 $('updGo').onclick = async () => {
@@ -399,6 +425,7 @@ $('updGo').onclick = async () => {
   } catch (e) {
     updBusy = false; $('updGo').disabled = false;
     $('updText').textContent = t('updFailed', (e && e.message || String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
+    $('updRel').classList.remove('hidden');   // téléchargement manuel possible depuis la page des versions
   }
 };
 window.visio.onUpdateProgress((p) => { $('updText').textContent = t('updProgress', p); });
@@ -415,7 +442,7 @@ function renderChangelog() {
   const hasNext = a.status === 'update';
   $('tabNext').classList.toggle('hidden', !hasNext);
   $('tNext').innerHTML = hasNext
-    ? `<h4>${esc(a.latest)}</h4><div class="notes">${esc(a.notes || t('noNotes'))}</div>`
+    ? `<h4>${esc(a.latest)}${/-/.test(a.latest || '') ? ' ' + esc(t('betaTag')) : ''}</h4><div class="notes">${esc(a.notes || t('noNotes'))}</div>`
     : '';
 }
 function openHelp(tab) {
@@ -431,6 +458,7 @@ $('vCheck').onclick = async () => {
   try { lastCheck = await window.visio.checkVersions(); } catch {}
   $('vCheck').disabled = false; renderVersions();
 };
+$('vLog').onclick = () => window.visio.openLog();
 $('vDownload').onclick = () => { const u = $('vDownload').dataset.url; if (u) window.visio.openExternal(u); };
 $('updShow').onclick = () => { renderVersions(); $('dlgVersions').showModal(); };
 $('updNo').onclick = async () => {

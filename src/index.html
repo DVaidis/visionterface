@@ -63,6 +63,7 @@
     <div id="updHint" class="hint warn hidden">
       <span id="updText"></span>
       <button id="updGo" class="small primary hidden"></button>
+      <button id="updRel" class="small hidden" data-i18n="updRel">Page des versions</button>
       <button id="updNews" class="small hidden" data-i18n="whatsNew">Nouveautés</button>
       <button id="updShow" class="small" data-i18n="details">Détails</button>
       <button id="updNo" class="small" data-i18n="ignore">Ignorer</button>
@@ -107,12 +108,14 @@
       <span data-i18n="sKeep">Rester connecté entre deux lancements (conserve les cookies de session)</span></label>
     <label class="row"><input type="checkbox" id="sAuto">
       <span data-i18n="sAuto">Vérifier automatiquement les versions (au démarrage puis chaque jour)</span></label>
-    <label class="row"><input type="checkbox" id="sAutoMini">
-      <span data-i18n="sAutoMini">Passer en fenêtre volante quand je change d'application pendant une réunion</span></label>
     <label class="row"><input type="checkbox" id="sAutoJoin">
       <span data-i18n="sAutoJoin">Entrer directement dans la réunion (passer l'écran d'accueil de Visio)</span></label>
     <label class="row"><input type="checkbox" id="sClip">
       <span data-i18n="sClip">Détecter un lien Visio dans le presse-papiers</span></label>
+    <label class="row"><input type="checkbox" id="sBeta">
+      <span data-i18n="sBeta">Recevoir les versions bêta (versions de test, pour les testeurs)</span></label>
+    <label class="row"><input type="checkbox" id="sGpu">
+      <span data-i18n="sGpu">Désactiver l'accélération graphique (secours si la fenêtre reste blanche, noire ou invisible ; au prochain démarrage)</span></label>
     <p class="muted" data-i18n="localOnly">Les liens sont stockés localement sur ce PC, nulle part ailleurs.</p>
     <menu>
       <button id="sLogout" type="button" class="danger" data-i18n="logout">Se déconnecter / effacer la session</button>
@@ -133,6 +136,8 @@
     <p class="muted" data-i18n="vNote">Chromium, Node.js et V8 sont intégrés à Electron : ils se mettent à jour avec une nouvelle version de Visionterface.</p>
     <menu>
       <button id="vCheck" type="button" data-i18n="vCheckNow">Vérifier maintenant</button>
+      <button id="vLog" type="button" data-i18n="vLog">Ouvrir le journal</button>
+      <button id="vReleases" type="button" data-i18n="vReleases">Toutes les versions (GitHub)</button>
       <button id="vDownload" type="button" class="hidden" data-i18n="vDownload">Télécharger la nouvelle version</button>
       <button value="ok" class="primary" data-i18n="close">Fermer</button>
     </menu>
