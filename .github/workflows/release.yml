@@ -1,12 +1,13 @@
 # Construit automatiquement Visionterface pour Windows et macOS
-# à chaque publication d'une Release sur GitHub, et joint les fichiers à la Release.
+# à chaque publication d'une Release sur GitHub (version normale ou bêta), et joint les fichiers à la Release.
+# Version bêta : tag vX.Y.Z-beta.N + case « Set as a pre-release » cochée (voir BETA-PROCEDURE.md).
 name: Release
 
 on:
   release:
     types: [published]
-  workflow_dispatch:
-  workflow_call:
+  workflow_dispatch:        # lancement manuel (onglet Actions) : fichiers en « artifacts », sans Release
+  workflow_call:            # appelé par electron-update.yml après une mise à jour automatique
     inputs:
       tag:
         type: string
@@ -46,6 +47,9 @@ jobs:
         with:
           tag_name: ${{ inputs.tag || github.event.release.tag_name }}
           files: out/*.zip
+          # Une version bêta (tag vX.Y.Z-beta.N) reste toujours marquée « pre-release » :
+          # elle n'est jamais proposée aux utilisateurs du canal normal.
+          prerelease: ${{ contains(inputs.tag || github.event.release.tag_name, '-') }}
       - name: Conserver (lancement manuel)
         if: github.event_name != 'release' && inputs.tag == ''
         uses: actions/upload-artifact@v4
@@ -78,6 +82,9 @@ jobs:
         with:
           tag_name: ${{ inputs.tag || github.event.release.tag_name }}
           files: dist/*.dmg
+          # Une version bêta (tag vX.Y.Z-beta.N) reste toujours marquée « pre-release » :
+          # elle n'est jamais proposée aux utilisateurs du canal normal.
+          prerelease: ${{ contains(inputs.tag || github.event.release.tag_name, '-') }}
       - name: Conserver (lancement manuel)
         if: github.event_name != 'release' && inputs.tag == ''
         uses: actions/upload-artifact@v4

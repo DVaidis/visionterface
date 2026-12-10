@@ -1,22 +1,29 @@
-# Mise à jour automatique du moteur Electron (chaque lundi).
-# Correctif disponible : test de démarrage, nouvelle version, Release, construction Windows + Mac.
-# Nouvelle version MAJEURE : un ticket (Issue) est ouvert ; pour l'appliquer :
-# onglet Actions > Electron update > Run workflow, cocher « allow_major ».
+# Mise à jour automatique du moteur Electron (chaque jour).
+# Si un correctif d'Electron est sorti, il est appliqué à la DERNIÈRE VERSION STABLE publiée
+# (jamais au code en cours de test de la branche main) : test de démarrage, nouvelle version
+# vX.Y.Z+1, Release, construction Windows + Mac, puis report du journal des modifications dans main.
+# Une nouvelle version MAJEURE d'Electron n'est jamais publiée automatiquement : un ticket (Issue)
+# est ouvert. Lancer ce traitement à la main (onglet Actions > Electron update > Run workflow) en
+# cochant « allow_major » l'inscrit dans main : elle sera testée dans la prochaine version bêta.
 name: Electron update
 
 on:
   schedule:
-  - cron: '17 5 * * *'
+    - cron: '17 5 * * *'
   workflow_dispatch:
     inputs:
       allow_major:
-        description: 'Autoriser le passage à une nouvelle version majeure d''Electron'
+        description: 'Inscrire la nouvelle version majeure d''Electron dans main (à tester en bêta)'
         type: boolean
         default: false
 
 permissions:
   contents: write
   issues: write
+
+concurrency:
+  group: electron-update
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -31,45 +38,93 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Chercher une nouvelle version d'Electron
-        id: up
-        run: node scripts/electron-update.js
+      - name: Configurer git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Nouvelle version majeure dans main (lancement manuel avec allow_major)
+        if: inputs.allow_major == true
+        run: |
+          node scripts/electron-update.js major
+          if ! git diff --quiet package.json; then
+            git add package.json
+            git commit -m "Electron : nouvelle version majeure, à tester dans la prochaine bêta"
+            git push origin HEAD:main
+          fi
+
+      - name: Dernière version stable publiée
+        id: base
         env:
-          ALLOW_MAJOR: ${{ inputs.allow_major }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/latest.json"
+          tag=$(jq -r .tag_name "$RUNNER_TEMP/latest.json")
+          published=$(jq -r .published_at "$RUNNER_TEMP/latest.json")
+          echo "Dernière version stable : $tag (publiée le $published)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          git worktree add --detach "$RUNNER_TEMP/stable" "$tag"
+
+      - name: Chercher un correctif d'Electron
+        id: up
+        run: node scripts/electron-update.js check
+        env:
+          STABLE_DIR: ${{ runner.temp }}/stable
+          STABLE_PUBLISHED: ${{ steps.base.outputs.published }}
+          ENTRY_FILE: ${{ runner.temp }}/entry.json
 
       - name: Signaler une nouvelle version majeure (ticket)
-        if: steps.up.outputs.major_available != ''
+        if: steps.up.outputs.major_available != '' && inputs.allow_major != true
         env:
           GH_TOKEN: ${{ github.token }}
           MAJOR: ${{ steps.up.outputs.major_available }}
         run: |
           title="Electron $MAJOR disponible : mise à jour majeure à valider"
           if ! gh issue list --state open --search "$title in:title" --json title -q '.[].title' | grep -qF "$title"; then
-            gh issue create --title "$title" --body "Une nouvelle version majeure d'Electron ($MAJOR) est sortie. Les correctifs de la version actuelle continuent d'être appliqués automatiquement. Pour passer à Electron $MAJOR : onglet Actions > Electron update > Run workflow, cocher allow_major."
+            gh issue create --title "$title" --body "Une nouvelle version majeure d'Electron ($MAJOR) est sortie. Les correctifs de la version actuelle continuent d'être appliqués automatiquement. Pour passer à Electron $MAJOR : onglet Actions > Electron update > Run workflow, cocher allow_major ; la nouvelle version sera ensuite testée dans la prochaine bêta (voir BETA-PROCEDURE.md). Seules les 3 dernières versions majeures d'Electron reçoivent des correctifs de sécurité."
           fi
 
-      - name: Test de démarrage de l'application
+      - name: Test de démarrage (version stable + nouveau moteur)
         if: steps.up.outputs.updated == 'true'
         run: |
           command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
+          cd "$RUNNER_TEMP/stable"
           npm install --no-audit --no-fund
           node node_modules/electron/install.js
-          xvfb-run --auto-servernum npx electron . --no-sandbox --smoke-test
+          timeout 180 xvfb-run --auto-servernum npx electron . --no-sandbox --smoke-test
 
-      - name: Enregistrer et créer la Release
+      - name: Publier la nouvelle version (tag seul, à partir de la version stable)
         if: steps.up.outputs.updated == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.up.outputs.tag }}
           TARGET: ${{ steps.up.outputs.target }}
+          BASE: ${{ steps.base.outputs.tag }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd "$RUNNER_TEMP/stable"
           git add package.json src/changelog.json
-          git commit -m "Electron $TARGET (mise à jour automatique) - $TAG"
+          git commit -m "Electron $TARGET (mise à jour automatique de $BASE) - $TAG"
           git tag "$TAG"
-          git push origin HEAD --tags
-          gh release create "$TAG" --title "Visionterface ${TAG#v}" --notes "Mise à jour automatique du moteur Electron ($TARGET) : correctifs de sécurité. / Automatic Electron engine update ($TARGET): security fixes. Windows : mise à jour proposée dans l'application. Mac : télécharger le .dmg ci-dessous."
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Visionterface ${TAG#v}" --notes "Mise à jour automatique du moteur Electron ($TARGET) : correctifs de sécurité. Même contenu que ${BASE#v}. / Automatic Electron engine update ($TARGET): security fixes. Same content as ${BASE#v}.
+
+          Windows : la mise à jour est proposée dans l'application (« Mettre à jour et redémarrer »). / Windows: offered in the app (“Update and restart”).
+          Mac : télécharger le .dmg ci-dessous. / Mac: download the .dmg below."
+
+      - name: Reporter dans main (journal des modifications, version d'Electron)
+        if: steps.up.outputs.updated == 'true'
+        continue-on-error: true
+        env:
+          ENTRY_FILE: ${{ runner.temp }}/entry.json
+          TARGET: ${{ steps.up.outputs.target }}
+          TAG: ${{ steps.up.outputs.tag }}
+        run: |
+          git pull --rebase origin main
+          node scripts/electron-update.js sync-main
+          git add package.json src/changelog.json
+          git diff --cached --quiet || git commit -m "Journal : $TAG (mise à jour automatique d'Electron)"
+          git push origin HEAD:main
 
   build:
     needs: check
