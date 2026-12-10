@@ -1,4 +1,54 @@
 [ 
+ {
+    "version": "1.3.0-beta.2",
+    "date": "2026-12-10",
+    "fr": [
+      "Version bêta 2 : problèmes de fenêtre et de priorité sous Windows.",
+      "Fenêtre réellement ramenée au premier plan (relance depuis le raccourci, sortie de la fenêtre volante, messages) : Windows refusait parfois de l'afficher.",
+      "Fenêtre hors de l'écran (écran débranché, changement de résolution) : replacée automatiquement sur l'écran principal.",
+      "Priorité : Visionterface ne passe plus en priorité réduite (« mode efficacité » de Windows 11) et continue d'afficher la réunion quand sa fenêtre est couverte ou en arrière-plan.",
+      "Affichage redessiné au retour sur la fenêtre, après une mise en veille et après un verrouillage de session (fenêtre blanche ou figée).",
+      "Messages (confirmation de fermeture, blocage) : la fenêtre est d'abord restaurée, pour qu'ils ne restent pas cachés derrière une fenêtre réduite.",
+      "Clavier : au retour sur la fenêtre, la réunion retrouve le clavier (raccourcis de Visio).",
+      "Nouveau réglage de secours : désactiver l'accélération graphique (si la fenêtre reste blanche, noire ou invisible).",
+      "Lien vers la page des versions (GitHub), si la mise à jour automatique ne passe pas : ⟳ Versions › Toutes les versions, Aide, Crédits, et bandeau en cas d'échec.",
+      "Journal enrichi : réduction et restauration de la fenêtre, écrans, veille, carte graphique."
+    ],
+    "en": [
+      "Beta 2: window and priority problems on Windows.",
+      "Window really brought to the front (launch from the shortcut, leaving the floating window, messages): Windows sometimes refused to show it.",
+      "Window off screen (screen unplugged, resolution change): automatically moved back to the main screen.",
+      "Priority: Visionterface no longer drops to reduced priority (Windows 11 “efficiency mode”) and keeps showing the meeting when its window is covered or in the background.",
+      "Display redrawn when coming back to the window, after sleep and after unlocking the session (white or frozen window).",
+      "Messages (close confirmation, freeze): the window is restored first, so they are not hidden behind a minimised window.",
+      "Keyboard: when coming back to the window, the meeting gets the keyboard again (Visio shortcuts).",
+      "New fallback setting: turn off graphics acceleration (if the window stays white, black or invisible).",
+      "Link to the versions page (GitHub), in case the automatic update fails: ⟳ Versions › All versions, Help, Credits, and the banner on failure.",
+      "Richer log: window minimise and restore, screens, sleep, graphics card."
+    ]
+  },
+  {
+    "version": "1.3.0-beta.1",
+    "date": "2026-12-03",
+    "fr": [
+      "Version bêta (test) : corrige les problèmes de la 1.2.0.",
+      "Fenêtre volante uniquement à la demande (bouton ⧉) : plus de passage automatique en petite fenêtre quand on change d'application. C'était la cause probable de la fenêtre impossible à récupérer en 1.2.0.",
+      "Pour revenir en grand : bouton « Agrandir » (plus visible), double-clic sur la barre de titre, ou relancer Visionterface.",
+      "Blocages : si l'interface ou la page Visio ne répond plus pendant 10 s, une fenêtre propose de recharger ; rechargement automatique après un plantage (3 fois au plus en 2 minutes).",
+      "Journal de diagnostic (⟳ Versions › Ouvrir le journal) : blocages, plantages, coupures réseau.",
+      "Versions bêta : réglage « Recevoir les versions bêta » pour les testeurs ; les autres utilisateurs ne reçoivent jamais de bêta.",
+      "Mise à jour automatique d'Electron : construite à partir de la dernière version stable, jamais du code en cours de test."
+    ],
+    "en": [
+      "Beta (test) version: fixes the 1.2.0 problems.",
+      "Floating window only on request (⧉ button): no more automatic switch to a small window when changing application. This was the likely cause of the window that could not be restored in 1.2.0.",
+      "Back to full size: “Expand” button (more visible), double-click the title bar, or launch Visionterface again.",
+      "Freezes: if the interface or the Visio page stops responding for 10 s, a window offers to reload; automatic reload after a crash (at most 3 times in 2 minutes).",
+      "Diagnostic log (⟳ Versions › Open log): freezes, crashes, network drops.",
+      "Beta versions: “Receive beta versions” setting for testers; other users never receive a beta.",
+      "Automatic Electron update: built from the latest stable version, never from code under test."
+    ]
+  },
   {
     "version": "1.2.0",
     "date": "2026-12-03",
